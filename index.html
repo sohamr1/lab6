@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Lab 6</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <style>
+      #map {
+        height: 500px;
+        width: 100%;
+        margin-bottom: 20px;
+      }
+
+      .marker-info {
+        font-family: Arial, sans-serif;
+        line-height: 1.6;
+      }
+
+      .market-title {
+        font-weight: bold;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>Leaflet Map</h1>
+    <div id="map"></div>
+    <div id="marker-info" class="marker-info"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      const map = L.map("map").setView([38, -98], 4);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+
+      function getRandomInRange(from, to, fixed) {
+        return (Math.random() * (to - from) + from).toFixed(fixed) * 1;
+      }
+
+      async function createMarket(index) {
+        const lat = getRandomInRange(30, 35, 3);
+        const lng = getRandomInRange(-90, -100, 3);
+
+        const marker = L.marker([lat, lng]).addTo(map);
+
+        try {
+          const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`);
+          const data = await response.json();
+          const locality = data.locality || "Locality not found";
+
+          const infoDiv = document.getElementById("marker-info");
+          infoDiv.innerHTML += `
+            <p>
+              <span class="marker-title">Marker ${index}: Latitude: ${lat}, Longitude: ${lng}</span><br>
+              Locality: ${locality}
+            </p>
+          `;
+
+          marker.bindPopup(`Marker ${index}: ${locality}`).openPopup();
+        } catch (error) {
+          console.error("Error fetching locality:", error);
+        }
+      }
+
+      for (let i = 1; i <= 3; i++) {
+        createMarket(i);
+      }
+    </script>
+  </body>
+</html>
